@@ -219,6 +219,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.linux_virtual_machines : (
+        (length(trimspace(v.name)) > 0) && (length(v.name) >= 1 && length(v.name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", v.name))) && (can(regex("^[a-zA-Z0-9]", v.name))) && (can(regex("\\w$", v.name))) && (!can(regex("^\\d+$", v.name)))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 80 characters; may only contain alphanumeric characters, dots, dashes and underscores; must begin with an alphanumeric character; must end with an alphanumeric character or underscore; cannot contain only numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -243,10 +251,66 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.linux_virtual_machines : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.admin_username == null || ((length(trimspace(v.admin_username)) > 0) && (length(v.admin_username) >= 1 && length(v.admin_username) <= 64))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 64 characters (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        contains(["None", "ReadOnly", "ReadWrite"], v.os_disk.caching)
+      )
+    ])
+    error_message = "must be one of: None, ReadOnly, ReadWrite"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.os_disk.storage_account_type == null || (contains(["Premium_LRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "Premium_ZRS"], v.os_disk.storage_account_type))
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, Premium_ZRS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.os_disk.diff_disk_settings == null || (contains(["Local"], v.os_disk.diff_disk_settings.option))
+      )
+    ])
+    error_message = "must be one of: Local"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.os_disk.diff_disk_settings == null || (v.os_disk.diff_disk_settings.placement == null || (contains(["CacheDisk", "NvmeDisk", "ResourceDisk"], v.os_disk.diff_disk_settings.placement)))
+      )
+    ])
+    error_message = "must be one of: CacheDisk, NvmeDisk, ResourceDisk"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
         v.os_disk.disk_size_gb == null || (v.os_disk.disk_size_gb >= 0 && v.os_disk.disk_size_gb <= 4095)
       )
     ])
     error_message = "must be between 0 and 4095"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.os_disk.security_encryption_type == null || (contains(["VMGuestStateOnly", "DiskWithVMGuestState"], v.os_disk.security_encryption_type))
+      )
+    ])
+    error_message = "must be one of: VMGuestStateOnly, DiskWithVMGuestState"
   }
   validation {
     condition = alltrue([
@@ -275,6 +339,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.linux_virtual_machines : (
+        v.disk_controller_type == null || (contains(["NVMe", "SCSI"], v.disk_controller_type))
+      )
+    ])
+    error_message = "must be one of: NVMe, SCSI"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
         v.edge_zone == null || (length(v.edge_zone) > 0)
       )
     ])
@@ -283,10 +355,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.linux_virtual_machines : (
+        v.eviction_policy == null || (contains(["Deallocate", "Delete"], v.eviction_policy))
+      )
+    ])
+    error_message = "must be one of: Deallocate, Delete"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.gallery_application == null || alltrue([for item in v.gallery_application : (item.order == null || (item.order >= 0 && item.order <= 2147483647))])
+      )
+    ])
+    error_message = "must be between 0 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
         v.gallery_application == null || alltrue([for item in v.gallery_application : (item.tag == null || (length(item.tag) > 0))])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
   }
   validation {
     condition = alltrue([
@@ -303,6 +399,38 @@ EOT
       )
     ])
     error_message = "must be at least -1.0"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.priority == null || (contains(["Regular", "Spot"], v.priority))
+      )
+    ])
+    error_message = "must be one of: Regular, Spot"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.patch_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.patch_mode))
+      )
+    ])
+    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.patch_assessment_mode))
+      )
+    ])
+    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.linux_virtual_machines : (
+        v.reboot_setting == null || (contains(["Always", "IfRequired", "Never"], v.reboot_setting))
+      )
+    ])
+    error_message = "must be one of: Always, IfRequired, Never"
   }
   validation {
     condition = alltrue([
@@ -376,6 +504,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 57 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 41 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
